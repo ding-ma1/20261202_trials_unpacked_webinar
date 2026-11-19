@@ -1,0 +1,20 @@
+# R and RStudio session files
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+Rplots.pdf
+
+# Local environment files
+.Renviron
+.env
+.env.local
+
+# macOS and Office temporary files
+.DS_Store
+~$*
+
+# Local webinar materials and generated output
+/slides/
+/misc/
+/outputs/
