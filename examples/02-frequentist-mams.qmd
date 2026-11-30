@@ -1,0 +1,82 @@
+---
+title: "Frequentist multi-arm multi-stage design"
+---
+
+What changes when two experimental treatments share one control? This example uses `MAMS` to plan the trial and works through one hypothetical interim decision.
+
+## Define the trial
+
+Start with equal allocation to control, treatment A and treatment B. Use the same binary day-30 event as in Example 1. Assume a 16% control risk and plan for an effective treatment to reduce it to 12%. The package takes an odds ratio for a *better* outcome, so the event-free outcome is the favourable category. The target is 90% power to identify the beneficial arm in the planning configuration with one effective arm and the other at the no-effect value. Target a one-sided family-wise type I error of 2.5% across the two comparisons.
+
+```{r}
+control_risk <- 0.16
+target_risk <- 0.12
+
+odds_event_free <- function(event_risk) (1 - event_risk) / event_risk
+benefit_or <- odds_event_free(target_risk) / odds_event_free(control_risk)
+```
+
+## Plan one or two looks
+
+The fixed comparator uses the same three arms and one final analysis. The two-stage design uses one interim for dropping arms. For the teaching example, give the interim efficacy boundary a very large value so that early efficacy is effectively ruled out. The futility boundary is zero on the Z scale. The planned cumulative sample size per continuing arm doubles from interim to final.
+
+```{r}
+plan_mams <- function(looks, ...) {
+  MAMS::ordinal.mams(
+    prob = c(control_risk, 1 - control_risk), or = benefit_or, or0 = 1,
+    K = 2, J = looks, r = seq_len(looks), r0 = seq_len(looks),
+    alpha = 0.025, power = 0.90, parallel = FALSE, print = FALSE, ...
+  )
+}
+
+fixed <- plan_mams(looks = 1)
+adaptive <- plan_mams(
+  looks = 2, lfix = 0,
+  ushape = function(stages) c(4, 1)
+)
+```
+
+```{r}
+planning <- data.frame(
+  Design = c("Fixed three-arm", "Two-stage MAMS"),
+  `Participants per arm at first look` = c(fixed$n, adaptive$n),
+  `Maximum total participants` = c(fixed$N, adaptive$N),
+  `Final efficacy Z boundary` = round(c(fixed$u[1], adaptive$u[2]), 2),
+  check.names = FALSE
+)
+knitr::kable(planning)
+```
+
+These calculations use the package’s normal approximation for binary outcomes. The maximum assumes all arms continue. Once an arm is dropped, this design keeps the planned stage-two recruitment to the other arms.
+
+## Make an interim decision
+
+Suppose the observed event rates at the interim are about 16% on control, 12% on A and 18% on B. Use a pooled two-sample Z statistic to illustrate the binary-outcome comparison. Positive values favour the experimental treatment.
+
+```{r}
+n <- adaptive$n
+events <- round(n * c(Control = 0.16, A = 0.12, B = 0.18))
+event_risk <- events / n
+
+pooled_risk <- (events["Control"] + events[c("A", "B")]) / (2 * n)
+z <- (event_risk["Control"] - event_risk[c("A", "B")]) /
+  sqrt(pooled_risk * (1 - pooled_risk) * (2 / n))
+
+interim_decisions <- data.frame(
+  Arm = c("Control", "A", "B"),
+  Events = unname(events),
+  `Observed event risk (%)` = round(100 * unname(event_risk), 1),
+  `Z versus control` = c(NA, round(unname(z), 2)),
+  Decision = c("Continue", ifelse(z <= adaptive$l[1], "Drop for futility", "Continue")),
+  row.names = NULL, check.names = FALSE
+)
+knitr::kable(interim_decisions)
+```
+
+B drops for futility. A continues with the shared control. A positive interim statistic qualifies A to continue. The final analysis applies the higher efficacy boundary before claiming benefit.
+
+## Try it yourself
+
+Change the illustrative observed event rate for B to 15%. Would B continue? Change it back, then compare how many participants would be recruited under the fixed three-arm design and under this particular arm-dropping path. For the latter, add the participants already recruited at interim to the planned stage-two recruitment for the arms still open.
+
+[Binary and ordinal designs in MAMS](https://search.r-project.org/CRAN/refmans/MAMS/html/ordinal.mams.html) · [MAMS methods paper](https://www.jstatsoft.org/article/view/v088i04)

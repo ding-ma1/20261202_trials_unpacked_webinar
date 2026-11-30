@@ -17,4 +17,8 @@ Rplots.pdf
 # Local webinar materials and generated output
 /slides/
 /misc/
+/plan/presentation.md
 /outputs/
+/.quarto/
+
+**/*.quarto_ipynb

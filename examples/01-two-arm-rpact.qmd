@@ -1,0 +1,111 @@
+---
+title: "Fixed and group sequential designs"
+---
+
+Can an interim look save participants while keeping the overall false-positive probability and target power the same?
+
+## Set the planning assumptions
+
+Consider a 1:1 randomised trial. The outcome is whether a participant experiences an adverse clinical event by day 30. The planned event risks are 16% on control and 12% on treatment, a reduction of four percentage points. A lower risk favours treatment. Use a one-sided significance level of 2.5% and target 90% power at the planning alternative.
+
+```{r}
+control_risk <- 0.16
+target_risk <- 0.12
+alpha <- 0.025
+power <- 0.90
+```
+
+## Plan the analyses
+
+The fixed design has one final analysis. The group sequential design adds an interim analysis at 50% of the planned statistical information. We assume the relevant day-30 outcomes are available at the look. The O’Brien–Fleming boundaries allow early stopping for efficacy.
+
+```{r}
+fixed <- rpact::getDesignGroupSequential(
+  kMax = 1, alpha = alpha, beta = 1 - power, sided = 1,
+  directionUpper = FALSE
+)
+
+sequential <- rpact::getDesignGroupSequential(
+  kMax = 2, informationRates = c(0.50, 1), typeOfDesign = "OF",
+  alpha = alpha, beta = 1 - power, sided = 1, directionUpper = FALSE
+)
+```
+
+The nominal p-value cutoff at the interim is smaller than at the final analysis. The overall probability of a false efficacy declaration under equal risks is 2.5% across the two looks.
+
+```{r}
+#| label: fig-efficacy-boundaries
+#| fig-cap: "One-sided nominal p-value cutoffs for declaring efficacy."
+#| fig-alt: "The sequential design has a much lower interim p-value cutoff. Its final cutoff is slightly below the fixed-design cutoff."
+#| fig-width: 7
+#| fig-height: 4.2
+
+sequential_cutoffs <- 100 * sequential$stageLevels
+fixed_cutoff <- 100 * fixed$stageLevels
+
+plot(
+  1:2, sequential_cutoffs, type = "b", log = "y", xaxt = "n",
+  xlim = c(0.9, 2.25), ylim = range(c(sequential_cutoffs, fixed_cutoff)) * c(0.6, 1.7),
+  xlab = "Analysis", ylab = "One-sided p-value cutoff (%)",
+  pch = 19, lwd = 2, col = "#51247A"
+)
+points(2.12, fixed_cutoff, pch = 18, cex = 1.25, col = "grey40")
+axis(1, at = 1:2, labels = c("Interim", "Final"))
+legend(
+  "bottomright", legend = c("Group sequential", "Fixed final cutoff"),
+  col = c("#51247A", "grey40"), lty = c(1, 0), pch = c(19, 18), bty = "n"
+)
+```
+
+## Compare recruitment
+
+Calculate the maximum sample size at the planning alternative. Round up to allow equal allocation at the fixed final analysis and at both looks in the sequential design. Hold each resulting maximum fixed when evaluating the scenarios.
+
+```{r}
+max_n <- function(design, multiple) {
+  plan <- rpact::getSampleSizeRates(
+    design = design, groups = 2, pi1 = target_risk, pi2 = control_risk,
+    thetaH0 = 0, allocationRatioPlanned = 1
+  )
+  multiple * ceiling(plan$maxNumberOfSubjects / multiple)
+}
+
+fixed_n <- max_n(fixed, multiple = 2)
+sequential_n <- max_n(sequential, multiple = 4)
+
+treatment_risks <- c(control_risk, (control_risk + target_risk) / 2, target_risk)
+characteristics <- function(design, n) {
+  result <- rpact::getPowerRates(
+    design = design, groups = 2, pi1 = treatment_risks, pi2 = control_risk,
+    thetaH0 = 0, directionUpper = FALSE, maxNumberOfSubjects = n,
+    allocationRatioPlanned = 1
+  )
+  result <- as.data.frame(result)
+  subset(result, stages == design$kMax)
+}
+
+fixed_results <- characteristics(fixed, fixed_n)
+sequential_results <- characteristics(sequential, sequential_n)
+```
+
+```{r}
+comparison <- data.frame(
+  `Treatment event risk (%)` = 100 * sequential_results$pi1,
+  `Fixed maximum and expected N` = fixed_n,
+  `Sequential maximum N` = sequential_n,
+  `Sequential expected N` = round(sequential_results$expectedNumberOfSubjects),
+  `Sequential early efficacy (%)` = round(100 * sequential_results$earlyStop, 1),
+  `Fixed efficacy (%)` = round(100 * fixed_results$overallReject, 1),
+  `Sequential efficacy (%)` = round(100 * sequential_results$overallReject, 1),
+  check.names = FALSE
+)
+knitr::kable(comparison)
+```
+
+The first row has equal event risks, so the efficacy columns estimate type I error. At 12% on treatment, they give power at the planning alternative. At that alternative the sequential design has a slightly larger maximum sample size but recruits fewer participants on average. With equal event risks it usually reaches the final analysis.
+
+## Try it yourself
+
+Move the interim later, for example to 75% information, and rerun the analysis. Change the sample size rounding for the sequential design to a multiple of 8 if you want balanced integer counts at both the interim and final looks. What happens to the early stopping probability and expected sample size when treatment works?
+
+[Sample size calculations in rpact](https://docs.rpact.org/reference/getSampleSizeRates.html) · [Operating characteristics in rpact](https://docs.rpact.org/reference/getPowerRates.html)

@@ -1,0 +1,128 @@
+---
+title: "Bayesian multi-arm multi-stage design"
+---
+
+How often would a posterior probability rule drop a treatment or declare it effective? This example uses `BATSS` to repeat a hypothetical three-arm trial under two sets of event risks.
+
+## Choose the scenarios and decision rules
+
+Randomise participants equally to control, A and B until the interim. Use the day-30 binary event from Examples 1 and 2. The interim occurs after 2,400 observed outcomes, and the maximum is 4,800 participants. If one experimental arm is dropped, split the remaining recruitment between control and the other experimental arm. Stop the trial at interim if both experimental arms are dropped.
+
+- At the interim, drop an experimental arm if the posterior probability that its event odds ratio versus control is below 0.85 is less than 10%.
+- At the final analysis, declare efficacy for a continuing arm if the posterior probability that its event odds ratio versus control is below 1 exceeds 99%.
+
+The model uses the default INLA priors. The thresholds are illustrative. Their false-positive and power properties depend on the full design and the event risks.
+
+```{r}
+scenarios <- list(
+  `Neither treatment benefits` = c(Control = 0.16, A = 0.16, B = 0.16),
+  `Only A benefits` = c(Control = 0.16, A = 0.12, B = 0.16)
+)
+
+n_simulations <- 10L
+max_n <- 4800L
+interim_n <- 2400L
+worthwhile_odds_ratio <- 0.85
+futility_threshold <- 0.10
+efficacy_threshold <- 0.99
+```
+
+## Run the simulation
+
+Use a binomial model with a logit link. Its intercept describes control, and its two treatment coefficients are log odds ratios.
+
+### Allocation and stopping rules in the code
+
+Both `delta` vectors have one entry per look, in **interim, final** order. A numeric entry sets the target on the log odds ratio scale. With `alternative = "less"`, BATSS calculates the posterior probability that the treatment’s log odds ratio versus control is below that target. `NA_real_` switches the rule off at that look. The separate cutoff `b` determines whether the posterior probability triggers a decision.
+
+- **Allocation.** `prob0 = c(Control = 1, A = 1, B = 1)` gives the target ratio of 1:1:1. `BATSS::alloc.balanced()` assigns whole participants as close as possible to the target in each batch, then randomises any remainder. When an arm drops, the same relative weights apply to the arms still open. For example, change `prob0` to `c(Control = 2, A = 1, B = 1)` for 2:1:1 allocation initially and 2:1 if B drops. [Balanced allocation](https://search.r-project.org/CRAN/refmans/BATSS/html/alloc.balanced.html)
+- **Efficacy.** `delta.eff = c(NA_real_, 0)` enables efficacy only at the **final look**. The target `0` corresponds to an odds ratio of 1, so the posterior probability is the chance of any reduction in event odds. `BATSS::eff.arm.simple()` declares efficacy for a continuing arm if that probability is **above** `b = 0.99`. For example, 99.5% would lead to an efficacy declaration. [Simple arm efficacy rule](https://batss-dev.github.io/BATSS/reference/eff.arm.simple.html)
+- **Futility.** `delta.fut = c(log(worthwhile_odds_ratio), NA_real_)` enables futility only at the **interim look**. The target `log(0.85)` corresponds to an odds ratio of 0.85, so the posterior probability is the chance of a reduction of at least 15% in event odds. `BATSS::fut.arm.simple()` drops an arm if that probability is **below** `b = 0.10`. For example, 8% would drop the arm. [Simple arm futility rule](https://search.r-project.org/CRAN/refmans/BATSS/html/fut.arm.simple.html)
+
+You can change `worthwhile_odds_ratio` to try a different interim effect target, or change `futility_threshold` or `efficacy_threshold` to try a different probability cutoff. BATSS also accepts custom functions through `eff.arm` and `fut.arm`. To update allocation ratios using interim outcomes, supply a response-adaptive randomisation function through `RAR`. [BATSS ingredients guide](https://batss-dev.github.io/BATSS/articles/web_only/Ingredients.html) · [BATSS binomial tutorial](https://batss-dev.github.io/BATSS/articles/web_only/binomial.html)
+
+BATSS uses the integers supplied in `R` as replicate seeds.
+
+```{r}
+#| output: false
+
+simulate_trial <- function(risks) {
+  log_odds <- qlogis(risks)
+
+  BATSS::batss.glm(
+    model = event ~ arm,
+    var = list(event = rbinom, arm = BATSS::alloc.balanced),
+    var.control = list(event = list(size = 1)),
+    family = "binomial", link = "logit",
+    beta = c(log_odds[1], log_odds[-1] - log_odds[1]),
+    which = 2:3, alternative = "less",
+    N = max_n, interim = list(recruited = interim_n),
+    prob0 = c(Control = 1, A = 1, B = 1),
+    delta.eff = c(NA_real_, 0),
+    delta.fut = c(log(worthwhile_odds_ratio), NA_real_),
+    eff.arm = BATSS::eff.arm.simple,
+    eff.arm.control = list(b = efficacy_threshold),
+    fut.arm = BATSS::fut.arm.simple,
+    fut.arm.control = list(b = futility_threshold),
+    R = seq_len(n_simulations), H0 = FALSE, extended = 1,
+    computation = "sequential", num.threads = "1:1"
+  )
+}
+
+simulations <- lapply(scenarios, simulate_trial)
+```
+
+Both risk scenarios are supplied explicitly. `H0 = FALSE` avoids a second null run for the scenario where A benefits. BATSS stores the all-null scenario in `H0` and the scenario where A benefits in `H1`. `extended = 1` retains the decisions from each simulated trial.
+
+## Summarise the decisions
+
+Under equal risks, any efficacy claim is false. When only A benefits, a claim for A contributes to power and a claim for B is a false positive.
+
+```{r}
+summarise_trials <- function(simulation, risks) {
+  null_arms <- names(risks)[-1][risks[-1] == risks[1]]
+  trials <- if (length(null_arms) == length(risks) - 1L) {
+    simulation$H0$trial
+  } else {
+    simulation$H1$trial
+  }
+  stopifnot(length(trials) == n_simulations)
+
+  decisions <- vapply(trials, function(trial) {
+    target <- trial$target
+    effective <- target$group[target$efficacy %in% TRUE]
+    dropped <- target$group[target$futility %in% TRUE & target$look %in% 1L]
+
+    c(
+      drop_b = "B" %in% dropped,
+      efficacy_a = "A" %in% effective,
+      false_efficacy = any(null_arms %in% effective)
+    )
+  }, FUN.VALUE = c(drop_b = FALSE, efficacy_a = FALSE, false_efficacy = FALSE))
+
+  rowSums(decisions)
+}
+
+counts <- mapply(summarise_trials, simulations, scenarios)
+results <- data.frame(
+  Scenario = names(scenarios),
+  `Simulated trials` = n_simulations,
+  `B dropped at interim` = counts["drop_b", ],
+  `A declared effective` = counts["efficacy_a", ],
+  `At least one false efficacy declaration` = counts["false_efficacy", ],
+  row.names = NULL, check.names = FALSE
+)
+knitr::kable(results)
+```
+
+The starter run uses ten replicates per scenario, so each count represents ten percentage points. A run with zero false positives gives very little information about a small false-positive probability. A larger simulation and quantified Monte Carlo uncertainty are required before using the results to calibrate a design.
+
+## Try it yourself
+
+Increase `futility_threshold` to 0.20 while keeping the same replicate seeds. Which decisions change? Then restore the threshold and try a 2:1:1 allocation through `prob0`. How would the 2,400 participants at the interim be split across the three arms?
+
+Increase `n_simulations` once you are familiar with the workflow. The simulation fits a model at each look and can take several minutes even at the starter setting.
+
+The previous frequentist notebook keeps planned stage-two recruitment per continuing arm after a drop. This example redistributes the remaining recruitment. A comparison of operating characteristics would first put both methods on the same recruitment schedule and calibrate them to the same targets.
+
+[BATSS binomial example](https://batss-dev.github.io/BATSS/articles/web_only/binomial.html) · [BATSS methods paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC13456979/)
