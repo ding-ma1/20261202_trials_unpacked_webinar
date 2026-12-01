@@ -16,13 +16,15 @@ Each notebook illustrates a trial design decision, shows the R code and explains
 
 On GitHub, click **Code**, then **Download ZIP**. Unzip the archive to get the RStudio project and all three notebooks.
 
-Install [R](https://cran.r-project.org/) and [Quarto](https://quarto.org/docs/get-started/). Run this in the R Console to install the packages for the first two notebooks.
+Install [R](https://cran.r-project.org/) first, then install [RStudio Desktop](https://docs.posit.co/ide/user/download.html). Current versions of RStudio Desktop include Quarto, so you can open a `.qmd` notebook in RStudio and use the **Render** button in the editor.
+
+Open RStudio and run this in the **Console**. It installs `rmarkdown` for rendering the notebooks and `rpact` and `MAMS` for the first two examples.
 
 ```r
 install.packages(c("rmarkdown", "rpact", "MAMS"))
 ```
 
-For the Bayesian notebook, follow the [INLA installation instructions](https://www.r-inla.org/download-install) for your R version, then run `install.packages("BATSS")`. The first two notebooks can be run before installing INLA and BATSS.
+For the Bayesian notebook, we recommend installing the **stable release of INLA**. Depending on your R version, you may need a specific INLA release. See the [INLA installation instructions](https://www.r-inla.org/download/) for the stable release command and the table matching R versions to INLA releases. Once INLA is installed, run `install.packages("BATSS")` in the Console.
 
 ### Render in RStudio (recommended)
 
