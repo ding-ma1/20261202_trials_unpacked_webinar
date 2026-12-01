@@ -14,7 +14,7 @@ The exercises are self-paced. Each notebook introduces a decision, runs the desi
 
 ## Run the examples
 
-Install [R](https://cran.r-project.org/) and [Quarto](https://quarto.org/docs/get-started/). In R, install the packages for the first two notebooks:
+Install [R](https://cran.r-project.org/) and [Quarto](https://quarto.org/docs/get-started/). Run this in the R Console to install the packages for the first two notebooks.
 
 ```r
 install.packages(c("rmarkdown", "rpact", "MAMS"))
@@ -22,14 +22,28 @@ install.packages(c("rmarkdown", "rpact", "MAMS"))
 
 For the Bayesian notebook, follow the [INLA installation instructions](https://www.r-inla.org/download-install) for your R version, then run `install.packages("BATSS")`. The first two notebooks can be run before installing INLA and BATSS.
 
-Open a `.qmd` file in RStudio or Positron and run the R chunks from top to bottom. To render a standalone HTML copy, run one of these commands from the repository root:
+### Render in RStudio (recommended)
 
-```sh
-quarto render examples/01-two-arm-rpact.qmd
-quarto render examples/02-frequentist-mams.qmd
-quarto render examples/03-bayesian-mams.qmd
+1. Open `20261202_trials_unpacked_webinar.Rproj` in RStudio.
+2. Open the notebook you want from the `examples/` folder.
+3. Click **Render** at the top of the editor to run the notebook and preview the HTML.
+
+The HTML file is saved under `outputs/examples/`. The Bayesian notebook starts with a small simulation so you can check that it runs before increasing the number of replicates.
+
+### Render from the R Console (optional)
+
+With the project open in RStudio, use the **Console** pane. Install the `quarto` R package once, then run the line for the notebook you want to render.
+
+```r
+install.packages("quarto")
+
+quarto::quarto_render("examples/01-two-arm-rpact.qmd")
+quarto::quarto_render("examples/02-frequentist-mams.qmd")
+quarto::quarto_render("examples/03-bayesian-mams.qmd")
 ```
 
-With all dependencies installed, `quarto render` builds the full set. Open the generated HTML files under `outputs/examples/`. The Bayesian notebook starts with a small simulation so you can check that it runs before increasing the number of replicates.
+With all dependencies installed, you can run `quarto::quarto_render(".")` in the R Console to render all three.
+
+To work through an analysis interactively, open its `.qmd` file in RStudio or Positron and run the R chunks from top to bottom.
 
 The examples were developed with R 4.5.2, `rpact` 4.4.0, `MAMS` 3.0.3 and `BATSS` 2.0.3. The sample sizes, boundaries and simulation settings are teaching inputs and outputs.
