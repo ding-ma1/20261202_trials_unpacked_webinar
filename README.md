@@ -1,4 +1,4 @@
-# TRIALS UNPACKED
+# A Guide to Three Adaptive Trial Design Examples
 
 Self-paced illustrations accompanying **Adaptive Trial Designs: A Practical Introduction Using R**, the TRIALS UNPACKED webinar on 2 December 2026.
 
