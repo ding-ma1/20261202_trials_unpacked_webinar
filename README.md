@@ -1,6 +1,6 @@
 # TRIALS UNPACKED
 
-Companion exercises for **Adaptive Trial Designs: A Practical Introduction Using R**, presented by Ding Ma at the UQ Clinical Trials Centre webinar on 2 December 2026.
+Companion exercises for **Adaptive Trial Designs: A Practical Introduction Using R**, TRIALS UNPACKED webinar on 2 December 2026.
 
 The exercises are self-paced. Each notebook introduces a decision, runs the design code and explains how to read the output. All examples use disease progression by day 30 as a hypothetical binary endpoint and require no participant data.
 
@@ -50,4 +50,4 @@ To work through an analysis interactively, open its `.qmd` file in RStudio or Po
 
 The examples were developed with R 4.5.2, `rpact` 4.4.0 and `MAMS` 3.0.3. The full Bayesian starter run used `BATSS` 2.0.3 and `INLA` 25.10.19. The Bayesian notebook was also checked with CRAN `BATSS` 1.2.1 and the same version of `INLA` using two trials per scenario.
 
-The sample sizes, boundaries and simulation settings are for teaching.
+The sample sizes, boundaries and simulation settings are for illustration.
