@@ -28,7 +28,7 @@ For the Bayesian notebook, follow the [INLA installation instructions](https://w
 2. Open the notebook you want from the `examples/` folder.
 3. Click **Render** at the top of the editor to run the notebook and preview the HTML.
 
-The HTML file is saved under `outputs/examples/`. The Bayesian notebook starts with a small simulation so you can check that it runs before increasing the number of replicates.
+The HTML file is saved under `outputs/examples/`. The Bayesian notebook runs simulations during rendering, so allow a few minutes even with the default settings. Increasing the number of replicates will take longer.
 
 ### Render from the R Console (optional)
 
