@@ -6,7 +6,7 @@ Can an interim look save participants while keeping the overall false-positive p
 
 ## Set the planning assumptions
 
-Consider a 1:1 randomised trial. The outcome is whether a participant experiences an adverse clinical event by day 30. The planned event risks are 16% on control and 12% on treatment, a reduction of four percentage points. A lower risk favours treatment. Use a one-sided significance level of 2.5% and target 90% power at the planning alternative.
+Consider a 1:1 randomised trial. The primary endpoint is whether a participant’s disease progresses within 30 days of randomisation. The planned event risks are 16% on control and 12% on treatment, a reduction of four percentage points. A lower risk favours treatment. Use a one-sided significance level of 2.5% and target 90% power at the planning alternative.
 
 ```{r}
 control_risk <- 0.16
@@ -31,30 +31,51 @@ sequential <- rpact::getDesignGroupSequential(
 )
 ```
 
-The nominal p-value cutoff at the interim is smaller than at the final analysis. The overall probability of a false efficacy declaration under equal risks is 2.5% across the two looks.
+@fig-efficacy-boundaries shows the same efficacy rule on two scales. Use **either** the one-sided nominal p-value or the corresponding Z statistic at a given look. Here a lower progression risk on treatment gives a positive Z, and the one-sided p-value is the upper-tail probability `pnorm(Z, lower.tail = FALSE)`. A p-value at or below its cutoff and a Z statistic at or above its cutoff give the same decision. The figure labels round the cutoffs for display.
+
+The O’Brien–Fleming rule requires stronger evidence at interim, shown by a smaller p-value cutoff and a larger Z boundary. If the interim result meets the cutoff, stop early for efficacy. Otherwise, continue and use the final cutoff. The two cutoffs together control the overall probability of a false efficacy claim at 2.5% when the progression risks are equal. The fixed design makes one decision at its final analysis.
+
+```{r}
+p_cutoffs <- 100 * sequential$stageLevels
+fixed_p <- 100 * fixed$stageLevels
+z_cutoffs <- sequential$criticalValues
+fixed_z <- fixed$criticalValues
+```
 
 ```{r}
 #| label: fig-efficacy-boundaries
-#| fig-cap: "One-sided nominal p-value cutoffs for declaring efficacy."
-#| fig-alt: "The sequential design has a much lower interim p-value cutoff. Its final cutoff is slightly below the fixed-design cutoff."
-#| fig-width: 7
-#| fig-height: 4.2
+#| code-fold: true
+#| code-summary: "Show plotting code"
+#| fig-cap: "Two equivalent ways to read the efficacy boundary. Purple circles show the group sequential design. The grey diamond shows the fixed design's final cutoff, offset slightly for visibility."
+#| fig-alt: "Two panels show equivalent cutoffs. The first requires a smaller p-value at interim than at final. The second requires a larger Z statistic at interim. The fixed design has a final cutoff only."
+#| fig-width: 8
+#| fig-height: 3.65
 
-sequential_cutoffs <- 100 * sequential$stageLevels
-fixed_cutoff <- 100 * fixed$stageLevels
+plot_cutoffs <- function(cutoffs, fixed_cutoff, limits, axis_label, rule, number_format) {
+  purple <- "#51247A"
+  fixed_x <- 2.18
 
-plot(
-  1:2, sequential_cutoffs, type = "b", log = "y", xaxt = "n",
-  xlim = c(0.9, 2.25), ylim = range(c(sequential_cutoffs, fixed_cutoff)) * c(0.6, 1.7),
-  xlab = "Analysis", ylab = "One-sided p-value cutoff (%)",
-  pch = 19, lwd = 2, col = "#51247A"
+  plot(
+    1:2, cutoffs, xaxt = "n", xlim = c(0.88, 2.4), ylim = limits,
+    xlab = "", ylab = axis_label, las = 1, pch = 19, col = purple
+  )
+  axis(1, at = 1:2, labels = c("Interim", "Final"))
+  mtext(rule, side = 3, line = 0.55, font = 2)
+  points(fixed_x, fixed_cutoff, pch = 18, cex = 1.3, col = "grey40")
+  text(1:2, cutoffs, sprintf(number_format, cutoffs), pos = 3, col = purple)
+  text(fixed_x, fixed_cutoff, sprintf(number_format, fixed_cutoff), pos = 1, col = "grey35")
+}
+
+old_par <- par(mfrow = c(1, 2), mar = c(3.1, 4.4, 2.25, 0.9))
+plot_cutoffs(
+  p_cutoffs, fixed_p, c(0, 1.25 * max(p_cutoffs, fixed_p)),
+  "One-sided p-value cutoff (%)", "Efficacy if p is at or below the cutoff", "%.2f%%"
 )
-points(2.12, fixed_cutoff, pch = 18, cex = 1.25, col = "grey40")
-axis(1, at = 1:2, labels = c("Interim", "Final"))
-legend(
-  "bottomright", legend = c("Group sequential", "Fixed final cutoff"),
-  col = c("#51247A", "grey40"), lty = c(1, 0), pch = c(19, 18), bty = "n"
+plot_cutoffs(
+  z_cutoffs, fixed_z, range(c(z_cutoffs, fixed_z)) + c(-0.3, 0.35),
+  "Z statistic cutoff", "Efficacy if Z is at or above the cutoff", "%.2f"
 )
+par(old_par)
 ```
 
 ## Compare recruitment

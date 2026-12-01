@@ -2,7 +2,7 @@
 
 Companion exercises for **Adaptive Trial Designs: A Practical Introduction Using R**, presented by Ding Ma at the UQ Clinical Trials Centre webinar on 2 December 2026.
 
-The exercises are self-paced. Each notebook introduces a decision, runs the design code and explains how to read the output. All examples use a hypothetical day-30 binary outcome and require no participant data.
+The exercises are self-paced. Each notebook introduces a decision, runs the design code and explains how to read the output. All examples use disease progression by day 30 as a hypothetical binary endpoint and require no participant data.
 
 ## Examples
 
@@ -22,7 +22,7 @@ install.packages(c("rmarkdown", "rpact", "MAMS"))
 
 For the Bayesian notebook, follow the [INLA installation instructions](https://www.r-inla.org/download-install) for your R version, then run `install.packages("BATSS")`. The first two notebooks can be run before installing INLA and BATSS.
 
-Open a `.qmd` file in Positron or RStudio and run the R chunks from top to bottom. To render a standalone HTML copy, run one of these commands from the repository root:
+Open a `.qmd` file in RStudio or Positron and run the R chunks from top to bottom. To render a standalone HTML copy, run one of these commands from the repository root:
 
 ```sh
 quarto render examples/01-two-arm-rpact.qmd

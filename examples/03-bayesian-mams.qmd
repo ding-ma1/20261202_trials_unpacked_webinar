@@ -6,7 +6,7 @@ How often would a posterior probability rule drop a treatment or declare it effe
 
 ## Choose the scenarios and decision rules
 
-Randomise participants equally to control, A and B until the interim. Use the day-30 binary event from Examples 1 and 2. The interim occurs after 2,400 observed outcomes, and the maximum is 4,800 participants. If one experimental arm is dropped, split the remaining recruitment between control and the other experimental arm. Stop the trial at interim if both experimental arms are dropped.
+Randomise participants equally to control, A and B until the interim. As in Examples 1 and 2, the endpoint is disease progression within 30 days of randomisation (yes or no). The interim occurs after 2,400 observed outcomes, and the maximum is 4,800 participants. If one experimental arm is dropped, split the remaining recruitment between control and the other experimental arm. Stop the trial at interim if both experimental arms are dropped.
 
 - At the interim, drop an experimental arm if the posterior probability that its event odds ratio versus control is below 0.85 is less than 10%.
 - At the final analysis, declare efficacy for a continuing arm if the posterior probability that its event odds ratio versus control is below 1 exceeds 99%.
@@ -72,20 +72,23 @@ simulate_trial <- function(risks) {
 simulations <- lapply(scenarios, simulate_trial)
 ```
 
-Both risk scenarios are supplied explicitly. `H0 = FALSE` avoids a second null run for the scenario where A benefits. BATSS stores the all-null scenario in `H0` and the scenario where A benefits in `H1`. `extended = 1` retains the decisions from each simulated trial.
+Both risk scenarios are supplied explicitly. `H0 = FALSE` avoids a second null run for the scenario where A benefits. BATSS stores the all-null scenario in `H0` and the scenario where A benefits in `H1`. `extended = 1` retains each simulated trial’s decisions and posterior probabilities by look.
 
 ## Summarise the decisions
 
 Under equal risks, any efficacy claim is false. When only A benefits, a claim for A contributes to power and a claim for B is a false positive.
 
 ```{r}
-summarise_trials <- function(simulation, risks) {
-  null_arms <- names(risks)[-1][risks[-1] == risks[1]]
-  trials <- if (length(null_arms) == length(risks) - 1L) {
+trials_by_scenario <- Map(function(simulation, risks) {
+  if (all(risks == risks[1])) {
     simulation$H0$trial
   } else {
     simulation$H1$trial
   }
+}, simulations, scenarios)
+
+summarise_trials <- function(trials, risks) {
+  null_arms <- names(risks)[-1][risks[-1] == risks[1]]
   stopifnot(length(trials) == n_simulations)
 
   decisions <- vapply(trials, function(trial) {
@@ -103,7 +106,7 @@ summarise_trials <- function(simulation, risks) {
   rowSums(decisions)
 }
 
-counts <- mapply(summarise_trials, simulations, scenarios)
+counts <- mapply(summarise_trials, trials_by_scenario, scenarios)
 results <- data.frame(
   Scenario = names(scenarios),
   `Simulated trials` = n_simulations,
@@ -116,6 +119,106 @@ knitr::kable(results)
 ```
 
 The starter run uses ten replicates per scenario, so each count represents ten percentage points. A run with zero false positives gives very little information about a small false-positive probability. A larger simulation and quantified Monte Carlo uncertainty are required before using the results to calibrate a design.
+
+## Follow the simulated decisions across looks
+
+@fig-bayesian-trajectories shows both arms in every simulated trial. Each line links the two looks for one arm in one trial. A cross marks an interim futility drop and ends the trajectory there. A triangle marks a final efficacy declaration. Circles mark looks where neither decision rule is met. Points are offset slightly within each look so overlapping trials are easier to see.
+
+At interim, drop an arm if its posterior probability is below `r 100 * futility_threshold`%. At final, declare a continuing arm effective if its posterior probability exceeds `r 100 * efficacy_threshold`%. The targets differ. The interim rule asks whether the odds ratio versus control is below `r worthwhile_odds_ratio`, and the final rule asks whether it is below 1. The slope of a line reflects the change in target as well as any change due to the new data.
+
+```{r}
+trial_probabilities <- function(trial, seed) {
+  target <- trial$target
+  look <- trial$look
+
+  # The pf(...) and pe(...) columns contain the probabilities used in
+  # the futility and efficacy rules, keyed by the treatment coefficient.
+  data.frame(
+    seed = seed,
+    arm = target$group,
+    interim = vapply(
+      paste0("pf(", target$id, ")"), function(column) look[[column]][1], numeric(1)
+    ),
+    final = vapply(
+      paste0("pe(", target$id, ")"), function(column) look[[column]][2], numeric(1)
+    ),
+    dropped = target$futility %in% TRUE & target$look %in% 1L,
+    effective = target$efficacy %in% TRUE & target$look %in% 2L,
+    row.names = NULL
+  )
+}
+
+trajectories <- Map(function(trials, simulation) {
+  do.call(rbind, Map(trial_probabilities, trials, simulation$par$seed))
+}, trials_by_scenario, simulations)
+```
+
+```{r}
+#| label: fig-bayesian-trajectories
+#| code-fold: true
+#| code-summary: "Show plotting code"
+#| fig-cap: "Posterior probabilities and decisions across simulated trials. The dashed lines mark each look's decision cutoff."
+#| fig-alt: "Two scenario panels show purple trajectories for A and teal trajectories for B. Crosses mark interim futility drops. Triangles mark final efficacy declarations. Circles mark looks that meet neither rule."
+#| fig-width: 9
+#| fig-height: 4.6
+
+arm_colours <- c(A = "#51247A", B = "#007F79")
+
+plot_trajectories <- function(paths, scenario) {
+  seeds <- unique(paths$seed)
+  # Use the same small horizontal offsets at both looks for each arm and seed.
+  seed_offset <- 0.14 * (match(paths$seed, seeds) - (length(seeds) + 1) / 2) /
+    max(1, length(seeds) - 1)
+  x_interim <- 1 + c(A = -0.08, B = 0.08)[paths$arm] + seed_offset
+  x_final <- x_interim + 1
+  colour <- arm_colours[paths$arm]
+  line_colour <- adjustcolor(colour, alpha.f = 0.23)
+  reached_final <- !paths$dropped & !is.na(paths$final)
+
+  plot(
+    c(0.43, 2.29), c(-0.025, 1.06), type = "n", axes = FALSE,
+    xlab = "", ylab = "", xaxs = "i", yaxs = "i"
+  )
+  title(main = scenario, line = 0.75)
+  ticks <- seq(0, 1, by = 0.25)
+  abline(h = ticks, col = "grey90")
+  axis(2, at = ticks, labels = paste0(100 * ticks, "%"), las = 1, tck = -0.018)
+  title(ylab = "Posterior probability", line = 3.05)
+  mtext(c("Interim", "Final"), side = 1, at = 1:2, line = 0.5, font = 2)
+  mtext(c(sprintf("Pr(OR < %g)", worthwhile_odds_ratio), "Pr(OR < 1)"),
+        side = 1, at = 1:2, line = 1.65)
+
+  segments(
+    x_interim[reached_final], paths$interim[reached_final],
+    x_final[reached_final], paths$final[reached_final],
+    col = line_colour[reached_final]
+  )
+  cutoffs <- c(futility_threshold, efficacy_threshold)
+  segments(1:2 - 0.21, cutoffs, 1:2 + 0.21, cutoffs, lty = 2, col = "grey30")
+  text(1:2 - 0.21, cutoffs, sprintf("%g%% cutoff", 100 * cutoffs),
+       pos = 2, offset = 0.16, cex = 0.8, col = "grey30")
+
+  points(x_interim, paths$interim, pch = ifelse(paths$dropped, 4, 19), col = colour, cex = 0.85)
+  points(x_final[reached_final], paths$final[reached_final],
+         pch = ifelse(paths$effective[reached_final], 17, 19),
+         col = colour[reached_final], cex = 0.85)
+}
+
+old_par <- par(mar = c(3, 4.35, 2.1, 0.85))
+layout(matrix(c(1, 2, 3, 3), nrow = 2, byrow = TRUE), heights = c(1, 0.13))
+for (scenario in names(trajectories)) {
+  plot_trajectories(trajectories[[scenario]], scenario)
+}
+
+par(mar = c(0, 0, 0, 0))
+plot.new()
+legend(
+  "center", c("Arm A", "Arm B", "Neither rule met", "Dropped at interim", "Declared effective"),
+  horiz = TRUE, pch = c(19, 19, 19, 4, 17), col = c(arm_colours, rep("grey30", 3)), bty = "n"
+)
+layout(1)
+par(old_par)
+```
 
 ## Try it yourself
 

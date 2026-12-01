@@ -6,7 +6,7 @@ What changes when two experimental treatments share one control? This example us
 
 ## Define the trial
 
-Start with equal allocation to control, treatment A and treatment B. Use the same binary day-30 event as in Example 1. Assume a 16% control risk and plan for an effective treatment to reduce it to 12%. The package takes an odds ratio for a *better* outcome, so the event-free outcome is the favourable category. The target is 90% power to identify the beneficial arm in the planning configuration with one effective arm and the other at the no-effect value. Target a one-sided family-wise type I error of 2.5% across the two comparisons.
+Start with equal allocation to control, treatment A and treatment B. As in Example 1, the endpoint is disease progression within 30 days of randomisation (yes or no). Assume a 16% control risk and plan for an effective treatment to reduce it to 12%. The package takes an odds ratio for a *better* outcome, so the event-free outcome is the favourable category. The target is 90% power to identify the beneficial arm in the planning configuration with one effective arm and the other at the no-effect value. Target a one-sided family-wise type I error of 2.5% across the two comparisons.
 
 ```{r}
 control_risk <- 0.16
@@ -62,18 +62,53 @@ pooled_risk <- (events["Control"] + events[c("A", "B")]) / (2 * n)
 z <- (event_risk["Control"] - event_risk[c("A", "B")]) /
   sqrt(pooled_risk * (1 - pooled_risk) * (2 / n))
 
+futility_z <- adaptive$l[1]
+efficacy_z <- adaptive$u[1]
+interim_action <- ifelse(
+  z <= futility_z, "Drop for futility",
+  ifelse(z >= efficacy_z, "Stop for efficacy", "Continue")
+)
+
 interim_decisions <- data.frame(
   Arm = c("Control", "A", "B"),
   Events = unname(events),
   `Observed event risk (%)` = round(100 * unname(event_risk), 1),
   `Z versus control` = c(NA, round(unname(z), 2)),
-  Decision = c("Continue", ifelse(z <= adaptive$l[1], "Drop for futility", "Continue")),
+  Decision = c("Continue", unname(interim_action)),
   row.names = NULL, check.names = FALSE
 )
 knitr::kable(interim_decisions)
 ```
 
-B drops for futility. A continues with the shared control. A positive interim statistic qualifies A to continue. The final analysis applies the higher efficacy boundary before claiming benefit.
+@fig-interim-futility puts each observed Z statistic on the same scale as the futility boundary. In the worked example, B is below zero and drops. A is above zero and continues with the shared control. The interim efficacy boundary is `r sprintf("%.2f", efficacy_z)`, well above both worked statistics. At final, any continuing arm must reach the final efficacy boundary shown in the planning table.
+
+```{r}
+#| label: fig-interim-futility
+#| code-fold: true
+#| code-summary: "Show plotting code"
+#| fig-cap: "Interim treatment comparisons with the shared control. Values at or below the dashed futility boundary drop the arm."
+#| fig-alt: "Separate rows show the interim Z statistic and decision for each treatment. A dashed vertical line marks the futility boundary."
+#| fig-width: 7.5
+#| fig-height: 3.2
+
+arm_rows <- rev(seq_along(z))
+dropped <- interim_action == "Drop for futility"
+point_colour <- ifelse(dropped, "grey35", "#51247A")
+plot_limits <- extendrange(c(z, futility_z), f = 0.28)
+
+old_par <- par(mar = c(4.5, 6.5, 2.5, 0.8))
+plot(
+  plot_limits, c(0.55, length(z) + 0.65), type = "n", yaxt = "n", bty = "n",
+  xlab = "Interim Z statistic (larger values favour treatment)", ylab = ""
+)
+axis(2, at = arm_rows, labels = paste("Treatment", names(z)), las = 1, tick = FALSE)
+abline(h = arm_rows, col = "grey90")
+abline(v = futility_z, lty = 2, col = "grey45")
+mtext(sprintf("Futility boundary at Z = %g", futility_z), side = 3, line = 0.45)
+points(z, arm_rows, pch = ifelse(dropped, 17, 19), col = point_colour, cex = 1.25)
+text(z, arm_rows, sprintf("%.2f  %s", z, interim_action), pos = 3, col = point_colour)
+par(old_par)
+```
 
 ## Try it yourself
 
