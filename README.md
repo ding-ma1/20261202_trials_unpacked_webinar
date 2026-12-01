@@ -14,6 +14,8 @@ The exercises are self-paced. Each notebook introduces a decision, runs the desi
 
 ## Run the examples
 
+On GitHub, click **Code**, then **Download ZIP**. Unzip the archive to get the RStudio project and all three notebooks.
+
 Install [R](https://cran.r-project.org/) and [Quarto](https://quarto.org/docs/get-started/). Run this in the R Console to install the packages for the first two notebooks.
 
 ```r
@@ -46,4 +48,6 @@ With all dependencies installed, you can run `quarto::quarto_render(".")` in the
 
 To work through an analysis interactively, open its `.qmd` file in RStudio or Positron and run the R chunks from top to bottom.
 
-The examples were developed with R 4.5.2, `rpact` 4.4.0, `MAMS` 3.0.3 and `BATSS` 2.0.3. The sample sizes, boundaries and simulation settings are teaching inputs and outputs.
+The examples were developed with R 4.5.2, `rpact` 4.4.0 and `MAMS` 3.0.3. The full Bayesian starter run used `BATSS` 2.0.3 and `INLA` 25.10.19. The Bayesian notebook was also checked with CRAN `BATSS` 1.2.1 and the same version of `INLA` using two trials per scenario.
+
+The sample sizes, boundaries and simulation settings are for teaching.
