@@ -1,16 +1,16 @@
 # TRIALS UNPACKED
 
-Companion exercises for **Adaptive Trial Designs: A Practical Introduction Using R**, TRIALS UNPACKED webinar on 2 December 2026.
+Self-paced illustrations accompanying **Adaptive Trial Designs: A Practical Introduction Using R**, the TRIALS UNPACKED webinar on 2 December 2026.
 
-The exercises are self-paced. Each notebook introduces a decision, runs the design code and explains how to read the output. All examples use disease progression by day 30 as a hypothetical binary endpoint and require no participant data.
+Each notebook illustrates a trial design decision, shows the R code and explains how to read the results. All examples use disease progression by day 30 as a hypothetical binary endpoint and require no participant data.
 
 ## Examples
 
-| Notebook | What you can explore |
+| Notebook | What it shows |
 | --- | --- |
-| [Fixed and group sequential designs](examples/01-two-arm-rpact.qmd) | Compare one final analysis with an efficacy-only interim look using `rpact`. |
-| [Frequentist multi-arm multi-stage design](examples/02-frequentist-mams.qmd) | Use `MAMS` to set boundaries, then work through an interim arm-dropping decision with shared control. |
-| [Bayesian multi-arm multi-stage design](examples/03-bayesian-mams.qmd) | Use `BATSS` to simulate posterior stopping rules and see how often an arm is dropped or declared effective. |
+| [Fixed and group sequential designs](examples/01-two-arm-rpact.qmd) | Compares a fixed design with a group sequential design that allows early stopping for efficacy, using `rpact`. |
+| [Frequentist multi-arm multi-stage design](examples/02-frequentist-mams.qmd) | Shows how `MAMS` sets boundaries for an interim arm-dropping decision with a shared control. |
+| [Bayesian multi-arm multi-stage design](examples/03-bayesian-mams.qmd) | Uses `BATSS` to illustrate how often posterior stopping rules drop an arm or declare it effective. |
 
 ## Run the examples
 
@@ -46,7 +46,7 @@ quarto::quarto_render("examples/03-bayesian-mams.qmd")
 
 With all dependencies installed, you can run `quarto::quarto_render(".")` in the R Console to render all three.
 
-To work through an analysis interactively, open its `.qmd` file in RStudio or Positron and run the R chunks from top to bottom.
+To follow the R code step by step, open the `.qmd` file in RStudio or Positron and run the chunks from top to bottom.
 
 The examples were developed with R 4.5.2, `rpact` 4.4.0 and `MAMS` 3.0.3. The full Bayesian starter run used `BATSS` 2.0.3 and `INLA` 25.10.19. The Bayesian notebook was also checked with CRAN `BATSS` 1.2.1 and the same version of `INLA` using two trials per scenario.
 
