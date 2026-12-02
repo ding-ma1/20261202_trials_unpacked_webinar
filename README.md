@@ -6,13 +6,15 @@ Each notebook illustrates a trial design decision, shows the R code and explains
 
 ## Examples
 
-| Notebook | What it shows |
-| --- | --- |
-| [Fixed and group sequential designs](examples/01-two-arm-rpact.qmd) | Compares a fixed design with a group sequential design that allows early stopping for efficacy, using `rpact`. |
-| [Frequentist multi-arm multi-stage design](examples/02-frequentist-mams.qmd) | Shows how `MAMS` sets boundaries for an interim arm-dropping decision with a shared control. |
-| [Bayesian multi-arm multi-stage design](examples/03-bayesian-mams.qmd) | Uses `BATSS` to illustrate how often posterior stopping rules drop an arm or declare it effective. |
+To read the examples without installing R or Quarto, download an HTML file below and open it in your web browser. The downloads include the code, results and figures. The [webinar release](https://github.com/ding-ma1/20261202_trials_unpacked_webinar/releases/tag/webinar-2026-12-02) collects all three files.
 
-## Run the examples
+| Example | What it shows | Download |
+| --- | --- | --- |
+| Fixed and group sequential designs | Compares a fixed design with a group sequential design that allows early stopping for efficacy, using `rpact`. | [HTML](https://github.com/ding-ma1/20261202_trials_unpacked_webinar/releases/download/webinar-2026-12-02/01-two-arm-rpact.html) · [Quarto source](examples/01-two-arm-rpact.qmd) |
+| Frequentist multi-arm multi-stage design | Shows how `MAMS` sets boundaries for an interim arm-dropping decision with a shared control. | [HTML](https://github.com/ding-ma1/20261202_trials_unpacked_webinar/releases/download/webinar-2026-12-02/02-frequentist-mams.html) · [Quarto source](examples/02-frequentist-mams.qmd) |
+| Bayesian multi-arm multi-stage design | Uses `BATSS` to illustrate how often posterior stopping rules drop an arm or declare it effective. | [HTML](https://github.com/ding-ma1/20261202_trials_unpacked_webinar/releases/download/webinar-2026-12-02/03-bayesian-mams.html) · [Quarto source](examples/03-bayesian-mams.qmd) |
+
+## Run the examples locally
 
 On GitHub, click **Code**, then **Download ZIP**. Unzip the archive to get the RStudio project and all three notebooks.
 
@@ -50,6 +52,6 @@ With all dependencies installed, you can run `quarto::quarto_render(".")` in the
 
 To follow the R code step by step, open the `.qmd` file in RStudio or Positron and run the chunks from top to bottom.
 
-The examples were developed with R 4.5.2, `rpact` 4.4.0 and `MAMS` 3.0.3. The full Bayesian starter run used `BATSS` 2.0.3 and `INLA` 25.10.19. The Bayesian notebook was also checked with CRAN `BATSS` 1.2.1 and the same version of `INLA` using two trials per scenario.
+The examples were developed with R 4.5.2, `rpact` 4.4.0 and `MAMS` 3.0.3. The downloadable Bayesian example uses CRAN `BATSS` 1.2.1 and `INLA` 25.10.19, with 10 simulated trials per scenario. The same starter run was also checked with `BATSS` 2.0.3.
 
 The sample sizes, boundaries and simulation settings are for illustration.
